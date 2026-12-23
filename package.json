@@ -1,0 +1,25 @@
+{
+  "name": "api_automation",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "mocha",
+    "pretest": "rimraf allure-results allure-report",
+    "allure:generate": "allure generate ./allure-results -o ./allure-report",
+    "allure:open": "allure open ./allure-report",
+    "allure:serve": "allure open ./allure-results"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "devDependencies": {
+    "allure": "^3.18.0",
+    "allure-js-commons": "^3.16.0",
+    "allure-mocha": "^3.16.0",
+    "chai": "^6.2.2",
+    "joi": "^18.2.9",
+    "mocha": "^12.0.2",
+    "rimraf": "^6.1.5",
+    "supertest": "^7.2.2"
+  }
+}

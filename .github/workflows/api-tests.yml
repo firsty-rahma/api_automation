@@ -1,0 +1,54 @@
+name: API Tests
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+        branches: [main]
+    schedule:
+        - cron: "0 6 * * *"
+    workflow_dispatch: # manual "Run workflow" button
+
+permissions:
+    contents: read
+
+concurrency:
+    group: api-tests-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    api-tests:
+        name: Run API tests
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+            
+            - name: Set up Node.js
+              uses: actions/setup-node@v7
+              with:
+                node-version: 24
+                cache: npm
+            
+            - name: Install dependencies
+              run: npm ci
+            
+            - name: Run API tests
+              run: npm test
+            
+            - name: Generate Allure report
+              if: ${{ !cancelled() }}
+              run: npm run allure:generate
+            
+            - name: Upload Allure report
+              if: ${{ !cancelled() }}
+              uses: actions/upload-artifact@v7
+              with:
+                name: allure-report
+                path: allure-report
+                retention-days: 14
+            
+
+

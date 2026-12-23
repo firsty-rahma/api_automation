@@ -1,0 +1,10 @@
+{
+    "spec": "tests/*.test.js",
+    "timeout": 30000,
+    "exit": true,
+    "reporter": "allure-mocha",
+    "reporterOptions": [
+        "resultsDir=allure-results",
+        "extraReporters=spec"
+    ]
+}
