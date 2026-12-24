@@ -1,5 +1,7 @@
 # API Test Automation Suite
 
+[![API Tests](https://github.com/firsty-rahma/api_automation/actions/workflows/api-tests.yml/badge.svg)](https://github.com/firsty-rahma/api_automation/actions/workflows/api-tests.yml)
+
 Automated API tests for the public [Restful-Booker](https://restful-booker.herokuapp.com) demo API, written in JavaScript with Mocha, Chai, Supertest, and Joi.
 
 Each test checks the status code, the response shape (Joi schema), and where relevant the stored values. The suite also documents defects found in the API (see [Known API deviations](#known-api-deviations)).
