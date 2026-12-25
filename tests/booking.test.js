@@ -1,4 +1,5 @@
 // tests/booking.test.js
+const { randomUUID } = require("node:crypto");
 const request = require("supertest");
 const { expect } = require("chai");
 const { bookingIdListSchema, bookingSchema, createBookingSchema } = require("../schemas/booking.schema");
@@ -48,6 +49,149 @@ describe("Get Booking Id", () => {
         const response = await request(baseUrl).get("/booking/999999999").set('Accept', 'application/json');
 
         expect(response.status).to.equal(404);
+    });
+});
+
+describe("Filter Bookings", () => {
+    const runId = randomUUID().slice(0, 8);
+    const bookingA = buildBooking({
+        firstname: `Filter${runId}A`,
+        lastname: `Surname${runId}A`,
+        bookingdates: { checkin: "2031-03-10", checkout: "2031-03-15" }
+    });
+    const bookingB = buildBooking({
+        firstname: `Filter${runId}B`,
+        lastname: `Surname${runId}B`,
+        bookingdates: { checkin: "2031-05-10", checkout: "2031-05-15" }
+    });
+    let bookingIdA;
+    let bookingIdB;
+
+    const createTrackedBooking = async (payload) => {
+        const response = await request(baseUrl).post("/booking")
+            .set('Accept', 'application/json')
+            .send(payload);
+
+        expect(response.status).to.equal(200);
+        expect(response.body.bookingid).to.be.a("number");
+        trackBooking(response.body.bookingid);
+
+        return response.body.bookingid;
+    };
+
+    const getFilteredIds = async (query) => {
+        const response = await request(baseUrl).get("/booking")
+            .query(query)
+            .set('Accept', 'application/json');
+
+        expect(response.status).to.equal(200);
+        expect(response.headers['content-type']).to.include('application/json');
+
+        const { error } = bookingIdListSchema.validate(response.body);
+        expect(error).to.be.undefined;
+
+        return response.body.map((item) => item.bookingid);
+    };
+
+    before(async function () {
+        this.timeout(60000);
+        bookingIdA = await createTrackedBooking(bookingA);
+        bookingIdB = await createTrackedBooking(bookingB);
+    });
+
+    it("Filters bookings by firstname", async () => {
+        const ids = await getFilteredIds({ firstname: bookingA.firstname });
+
+        expect(ids).to.include(bookingIdA);
+        expect(ids).to.not.include(bookingIdB);
+        expect(ids).to.have.lengthOf(1);
+    });
+
+    it("Filters bookings by lastname", async () => {
+        const ids = await getFilteredIds({ lastname: bookingB.lastname });
+
+        expect(ids).to.include(bookingIdB);
+        expect(ids).to.not.include(bookingIdA);
+        expect(ids).to.have.lengthOf(1);
+    });
+
+    it("Requires both names to match when firstname and lastname are combined", async () => {
+        const matching = await getFilteredIds({
+            firstname: bookingA.firstname,
+            lastname: bookingA.lastname
+        });
+        expect(matching).to.deep.equal([bookingIdA]);
+
+        const mismatched = await getFilteredIds({
+            firstname: bookingA.firstname,
+            lastname: bookingB.lastname
+        });
+        expect(mismatched).to.deep.equal([]);
+    });
+
+    it("Returns an empty list for unknown or partial names", async () => {
+        const unknown = await getFilteredIds({ firstname: `Unknown${runId}` });
+        expect(unknown).to.deep.equal([]);
+
+        const partial = await getFilteredIds({ lastname: bookingA.lastname.slice(0, -1) });
+        expect(partial).to.deep.equal([]);
+    });
+
+    it("Filters bookings by checkin date to bookings checking in after that date", async () => {
+        const beforeBoth = await getFilteredIds({ checkin: "2031-03-09" });
+        expect(beforeBoth).to.include(bookingIdA);
+        expect(beforeBoth).to.include(bookingIdB);
+
+        const between = await getFilteredIds({ checkin: "2031-04-01" });
+        expect(between).to.not.include(bookingIdA);
+        expect(between).to.include(bookingIdB);
+
+        const afterBoth = await getFilteredIds({ checkin: "2031-05-11" });
+        expect(afterBoth).to.not.include(bookingIdA);
+        expect(afterBoth).to.not.include(bookingIdB);
+    });
+
+    it("Excludes a booking checking in on the supplied date (known deviation: docs say greater than or equal)", async () => {
+        // KNOWN DEVIATION: the docs say checkin returns bookings with a checkin
+        // date greater than or equal to the supplied date. The API compares the
+        // stored YYYY-MM-DD date against an ISO timestamp, so the supplied date
+        // itself is excluded (strictly greater than).
+        const ids = await getFilteredIds({ checkin: "2031-03-10" });
+
+        expect(ids).to.not.include(bookingIdA);
+        expect(ids).to.include(bookingIdB);
+    });
+
+    it("Filters bookings by checkout date to on-or-before dates (known deviation: docs say greater than or equal)", async () => {
+        // KNOWN DEVIATION: the docs say checkout returns bookings with a checkout
+        // date greater than or equal to the supplied date. The API uses a
+        // less-than comparison and returns bookings checking out on or before it.
+        const onA = await getFilteredIds({ checkout: "2031-03-15" });
+        expect(onA).to.include(bookingIdA);
+        expect(onA).to.not.include(bookingIdB);
+
+        const beforeA = await getFilteredIds({ checkout: "2031-03-14" });
+        expect(beforeA).to.not.include(bookingIdA);
+
+        const onB = await getFilteredIds({ checkout: "2031-05-15" });
+        expect(onB).to.include(bookingIdA);
+        expect(onB).to.include(bookingIdB);
+    });
+
+    it("Combines name, checkin, and checkout filters", async () => {
+        const matching = await getFilteredIds({
+            firstname: bookingA.firstname,
+            checkin: "2031-03-09",
+            checkout: "2031-04-01"
+        });
+        expect(matching).to.deep.equal([bookingIdA]);
+
+        const excluded = await getFilteredIds({
+            firstname: bookingA.firstname,
+            checkin: "2031-04-01",
+            checkout: "2031-04-01"
+        });
+        expect(excluded).to.deep.equal([]);
     });
 });
 

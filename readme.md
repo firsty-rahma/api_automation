@@ -115,6 +115,13 @@ project-root/
 - Single booking returns 200 and matches the booking schema
 - Non-existent id returns 404
 
+**Filter Bookings** (creates two fresh bookings with unique names and future dates)
+- `firstname` and `lastname` filters return only the matching booking; unknown and partial names return an empty list
+- Combining `firstname` and `lastname` requires both to match
+- `checkin` returns bookings checking in after the supplied date
+- `checkout` returns bookings checking out on or before the supplied date, the reverse of the docs (recorded as a known deviation)
+- Name, `checkin`, and `checkout` filters are applied together
+
 **Create Booking**
 - Valid booking returns 200, matches the schema, and the stored booking equals the payload sent
 - Numeric-string `totalprice` is converted to a number
@@ -140,5 +147,7 @@ Tests for these cases assert the API's actual behavior and carry a `KNOWN DEVIAT
 | 3 | `POST /booking` | Non-numeric `totalprice` | 400 | 200, `totalprice` stored as `null` |
 | 4 | `POST /booking` | Invalid `checkin` date | 400 | 200, stored as `"0NaN-aN-aN"` |
 | 5 | `DELETE /booking/:id` | Successful delete | 204 | 201 |
+| 6 | `GET /booking?checkin=` | Booking checks in on the supplied date | Included (docs: `checkin >= date`) | Excluded (strictly after) |
+| 7 | `GET /booking?checkout=` | Booking checks out after the supplied date | Included (docs: `checkout >= date`) | Excluded; only bookings checking out on or before the date are returned |
 
 Numbers 3 and 4 are the most serious: the API reports success and silently stores corrupted data.
