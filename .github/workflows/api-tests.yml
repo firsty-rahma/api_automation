@@ -22,10 +22,10 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 15
         env:
-            # Public demo defaults; override with repository Variables/Secrets in Settings.
-            BASE_URL: ${{ vars.BASE_URL || 'https://restful-booker.herokuapp.com' }}
-            ADMIN_USERNAME: ${{ vars.ADMIN_USERNAME || 'admin' }}
-            ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD || 'password123' }}
+            # Public demo credentials; update these values to target a different environment.
+            BASE_URL: "https://restful-booker.herokuapp.com"
+            ADMIN_USERNAME: "admin"
+            ADMIN_PASSWORD: "password123"
 
         steps:
             - name: Checkout repository

@@ -68,7 +68,7 @@ On `main`, once the tests pass, the **Publish Allure report** job deploys that r
 - **Logs:** Mocha's spec output is printed in the **Run API tests** step log.
 - **Locally:** `npm test`, then `npm run allure:generate` + `npm run allure:open`.
 
-In CI, `BASE_URL` and `ADMIN_USERNAME` default to the demo values and can be overridden with repository **Variables** of the same names; `ADMIN_PASSWORD` can be overridden with a repository **Secret** (**Settings → Secrets and variables → Actions**).
+In CI, the same three variables are set in the `env` block of the **Run API tests** job using the demo API's public values. To point CI at a different environment, change those values in the workflow (or store them as repository **Variables** `BASE_URL` / `ADMIN_USERNAME` and **Secret** `ADMIN_PASSWORD` under **Settings → Secrets and variables → Actions** and reference them with `${{ vars.BASE_URL }}` and `${{ secrets.ADMIN_PASSWORD }}`).
 
 ## Flaky tests and nightly runs
 
