@@ -21,6 +21,11 @@ jobs:
         name: Run API tests
         runs-on: ubuntu-latest
         timeout-minutes: 15
+        env:
+            # Public demo defaults; override with repository Variables/Secrets in Settings.
+            BASE_URL: ${{ vars.BASE_URL || 'https://restful-booker.herokuapp.com' }}
+            ADMIN_USERNAME: ${{ vars.ADMIN_USERNAME || 'admin' }}
+            ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD || 'password123' }}
 
         steps:
             - name: Checkout repository
@@ -49,6 +54,37 @@ jobs:
                 name: allure-report
                 path: allure-report
                 retention-days: 14
-            
 
+    deploy-report:
+        name: Publish Allure report
+        needs: api-tests
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        runs-on: ubuntu-latest
+        permissions:
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        concurrency:
+            group: pages
+            cancel-in-progress: false
+        steps:
+            - name: Download Allure report
+              uses: actions/download-artifact@v8
+              with:
+                name: allure-report
+                path: allure-report
+
+            - name: Configure GitHub Pages
+              uses: actions/configure-pages@v6
+
+            - name: Upload Pages artifact
+              uses: actions/upload-pages-artifact@v5
+              with:
+                path: allure-report
+
+            - name: Deploy to GitHub Pages
+              id: deployment
+              uses: actions/deploy-pages@v5
 
