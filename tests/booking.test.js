@@ -4,9 +4,7 @@ const { expect } = require("chai");
 const { bookingIdListSchema, bookingSchema, createBookingSchema } = require("../schemas/booking.schema");
 const { buildBooking } = require("../testData/booking.data");
 const { trackBooking, deleteTrackedBookings } = require("../helpers/cleanup");
-
-// Define target Base URL
-const baseUrl = 'https://restful-booker.herokuapp.com';
+const { baseUrl, admin } = require("../config/config");
 
 // Remove traced booking
 after(async function () {
@@ -148,7 +146,7 @@ describe("Update Booking", () => {
     before(async() => {
         const authResponse = await request(baseUrl).post("/auth")
             .set('Accept', 'application/json')
-            .send({ username: "admin", password: "password123" });
+            .send({ username: admin.username, password: admin.password });
         token = authResponse.body.token;
         expect(token).to.be.a("string");
     });

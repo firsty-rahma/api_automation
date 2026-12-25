@@ -1,5 +1,5 @@
 const request = require("supertest");
-const baseUrl = 'https://restful-booker.herokuapp.com';
+const { baseUrl, admin } = require("../config/config");
 const createdIds = [];
 
 const trackBooking = (id) => {
@@ -10,7 +10,7 @@ const deleteTrackedBookings = async () => {
     try {
         const auth = await request(baseUrl).post("/auth")
             .set('Accept', 'application/json')
-            .send({ username: "admin", password: "password123" });
+            .send({ username: admin.username, password: admin.password });
         const token = auth.body.token;
 
         if (!token) throw new Error("Cleanup auth failed: no token");
