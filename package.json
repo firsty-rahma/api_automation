@@ -1,8 +1,11 @@
 {
   "name": "api_automation",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "API test automation suite for the Restful-Booker demo API built with Mocha, Chai, Supertest, Joi, and Allure.",
+  "private": true,
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "scripts": {
     "test": "mocha",
     "pretest": "rimraf allure-results allure-report",
